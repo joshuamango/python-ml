@@ -3,28 +3,26 @@ import random
 
 
 def train(X, w):
-    # Generate next weights randomly
-    w_next = np.copy(w)
-    for i in range(len(w)):
-        change = random.random()
-        if random.randint(0, 1) == 1:
-            change *= -1
-        w_next[i] += change
-
     # Calculate loss for each observation using
     # current and new weights
     loss = 0
     next_loss = 0
+    gradient = np.array([])
+    started = False
     for x in X:
         target = x[-1]
-        result = np.dot(x[:-1], w)
-        loss += abs(target - result)
-        result = np.dot(x[:-1], w_next)
-        next_loss += abs(target - result) 
+        prediction = np.dot(x[:-1], w)
+        loss += (target - prediction) ** 2
+        grad_der = -2 * (target - prediction)
+        if not started:
+            gradient = grad_der * x[:-1]
+            started = True
+        else:
+            gradient = np.vstack((gradient, grad_der * x[:-1]))
 
-    # Keep better performing weights
-    if next_loss < loss:
-        w[:] = w_next[:]
+    gradient = np.mean(gradient, axis=0)
+    w[:] = w - (0.02 * gradient)
+    return loss
 
 
 def main():
@@ -43,8 +41,12 @@ def main():
     print(np.dot(X[:, :-1], w))
 
     # Train
-    for i in range(100000):
-        train(X, w)
+    prev_loss = train(X, w)
+    while True:
+        new_loss = train(X, w)
+        if abs(prev_loss - new_loss) < 1e-20:
+            break
+        prev_loss = new_loss
 
     # Print final predictions and associated weights
     print(np.dot(X[:, :-1], w))
